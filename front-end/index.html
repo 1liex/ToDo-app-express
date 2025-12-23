@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ToDo App</title>
+  </head>
+  <body>
+    <div class="container">
+      <h1>What i have to do?</h1>
+      <form id="form">
+        <input type="text" id="entry" />
+        <button type="submit">Add Task</button>
+      </form>
+      <div id="tasksContainer"></div>
+    </div>
+
+    <script>
+      (async () => {
+        const res = await fetch("http://localhost:3000", {
+          method: "GET",
+          headers: { "Content-Type": "application/json" },
+        });
+
+        const data = await res.json();
+
+        data.forEach((el) => {
+          document.getElementById("tasksContainer").innerHTML += `
+        <div>
+            <p>${el.title}</p>
+            <button id="${el._id}" class="delbtn">Delete Task</button>
+            <button id="${el._id}" class="editbtn" value="${el.title}">edit Task</button>
+        </div>
+          `;
+        });
+
+        const form = document.getElementById("form");
+
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const titleEntry = document.getElementById("entry").value;
+          const res = await fetch("http://localhost:3000/add", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ title: titleEntry }),
+          });
+          const data = await res.json();
+          if (data.msg === "Task added successfully!") {
+            window.location.reload();
+          }
+        });
+
+        const tasksContainer = document.getElementById("tasksContainer");
+
+        tasksContainer.addEventListener("click", async (e) => {
+          if (e.target.classList.contains("delbtn")) {
+            const id = e.target.id;
+
+            const res = await fetch(`http://localhost:3000/delete`, {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ id }),
+            });
+            const data = await res.json();
+            if (data.msg === "Task deleted successfully!") {
+              window.location.reload();
+            }
+          }
+
+          if (e.target.classList.contains("editbtn")) {
+            const id = e.target.id;
+            const value = e.target.value;
+            tasksContainer.innerHTML = `
+        <input type="text" id="editEntry" value="${value}"/>
+        <button id="edit">Edit</button>
+      `;
+            document
+              .getElementById("edit")
+              .addEventListener("click", async () => {
+                const editedTask = document.getElementById("editEntry").value;
+                const res = await fetch("http://localhost:3000/update", {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: id, title: editedTask }),
+                });
+
+                const data = await res.json();
+                if (data.msg === "Task edit succussfully!") {
+                  window.location.reload();
+                }
+              });
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
